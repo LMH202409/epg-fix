@@ -13,12 +13,10 @@ jobs:
         run: pip install requests
       - name: Run EPG convert
         run: python process_epg.py
-      - name: Push to Gitee
+      - name: Commit to GitHub
         run: |
           git config --global user.name "epg-robot"
           git config --global user.email "epg@robot.local"
-          git remote set-url origin https://${{ secrets.GITEE_TOKEN }}@gitee.com/lovelmh/epg-fix.git
-          git fetch origin
           git add e.xml.gz
           git commit -m "auto update epg $(date +%Y-%m-%d)" || echo "no change"
-          git push origin HEAD:master
+          git push origin HEAD:main
