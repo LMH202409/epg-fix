@@ -1,0 +1,23 @@
+name: Auto EPG Fix
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 22 * * *'  # UTC 22:00 = 北京时间次日 06:00
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install requests
+        run: pip install requests
+      - name: Run EPG convert
+        run: python process_epg.py
+      - name: Push to Gitee
+        run: |
+          git config --global user.name "epg-robot"
+          git config --global user.email "epg@robot.local"
+          git remote set-url origin https://${{ secrets.GITEE_TOKEN }}@gitee.com/lovelmh/epg-fix.git
+          git add e.xml.gz
+          git commit -m "auto update epg $(date +%Y-%m-%d)" || echo "no change"
+          git push origin master
