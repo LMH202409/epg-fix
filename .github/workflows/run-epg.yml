@@ -17,7 +17,11 @@ jobs:
         run: |
           git config --global user.name "epg-robot"
           git config --global user.email "epg@robot.local"
+          # 先把远程指向 Gitee
           git remote set-url origin https://${{ secrets.GITEE_TOKEN }}@gitee.com/lovelmh/epg-fix.git
+          git fetch origin
+          # 把文件加到暂存区，然后直接提交到 master
           git add e.xml.gz
           git commit -m "auto update epg $(date +%Y-%m-%d)" || echo "no change"
-          git push origin master
+          # 用 HEAD 推送到远程 master
+          git push origin HEAD:master
