@@ -1,45 +1,32 @@
-name: 自动更新 EPG 并推送到 Gitee
-
+name: Auto EPG Fix
 on:
+  workflow_dispatch:
   schedule:
-    # 每天北京时间 08:00 和 20:00 自动运行
-    - cron: '0 0,12 * * *'
-  workflow_dispatch:  # 允许手动点击运行
-
+    - cron: '0 22 * * *'
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # 1. 检出代码
-      - uses: actions/checkout@v4
-      
-      # 2. 安装 Python 环境
-      - name: 设置 Python
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      
-      # 3. 安装必要的依赖包
-      - name: 安装 requests 库
+          python-version: '3.10'
+
+      - name: Install requests
         run: pip install requests
-      
-      # 4. 运行你的 Python 脚本
-      - name: 运行 EPG 处理脚本
+
+      - name: Run EPG convert
         run: python process_epg.py
-      
-      # 5. 提交并推送到 Gitee
-      - name: 推送到 Gitee 仓库
+
+      - name: Commit to GitHub
         run: |
-          # 配置 Git 提交者信息（随便填即可）
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          
-          # 强制添加生成的 EPG 文件（忽略其他无关文件）
-          git add -f e.xml.gz
-          git add -f e.xml || true  # 如果没生成 e.xml 也不报错
-          
-          # 提交代码，如果没有文件变动则跳过
-          git commit -m "自动更新 EPG 节目单" || exit 0
-          
-          # 使用你配置的密钥，强制推送到 Gitee 的 master 分支
-          git push -f https://${{ secrets.GITEE_USER }}:${{ secrets.GITEE_TOKEN }}@gitee.com/${{ secrets.GITEE_USER }}/${{ secrets.GITEE_REPO }}.git HEAD:master
+          git config --global user.name "epg-robot"
+          git config --global user.email "epg@robot.local"
+          git add e.xml.gz
+          git commit -m "auto update epg $(date +%Y-%m-%d)" || echo "no change"
+          git push origin HEAD:main
