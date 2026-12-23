@@ -3,8 +3,6 @@ import re
 import requests
 
 SRC_URL = "https://raw.githubusercontent.com/kuke31/xmlgz/main/e.xml.gz"
-OUT_FILE = "e.xml.gz"
-OUT_PLAIN = "e.xml"
 
 print("📥 正在下载 EPG...")
 resp = requests.get(SRC_URL, timeout=60)
@@ -15,16 +13,12 @@ try:
 except:
     xml_raw = resp.content.decode("utf-8")
 
-# --- 核心修正逻辑开始 ---
-
-# 1. 定义所有央视和卫视的匹配规则（按优先级排序，越具体的放前面）
+# 定义所有央视和卫视的匹配规则（按优先级排序，越具体的放前面）
 CHANNEL_RULES = [
-    # 央视特殊频道
     (["CCTV5+", "CCTV-5+", "CCTV5plus"], "CCTV-5+"),
     (["CCTV16", "CCTV-16"], "CCTV-16"),
     (["CCTV4K", "CCTV-4K"], "CCTV-4K"),
     (["CCTV8K", "CCTV-8K"], "CCTV-8K"),
-    # 央视数字频道 (1-17)
     (["CCTV1", "CCTV-1", "央视1"], "CCTV-1"),
     (["CCTV2", "CCTV-2", "央视2"], "CCTV-2"),
     (["CCTV3", "CCTV-3", "央视3"], "CCTV-3"),
@@ -41,7 +35,6 @@ CHANNEL_RULES = [
     (["CCTV14", "CCTV-14", "央视14"], "CCTV-14"),
     (["CCTV15", "CCTV-15", "央视15"], "CCTV-15"),
     (["CCTV17", "CCTV-17", "央视17"], "CCTV-17"),
-    # 省级卫视
     (["湖南卫视", "芒果台"], "湖南卫视"),
     (["浙江卫视", "蓝台"], "浙江卫视"),
     (["江苏卫视", "荔枝台"], "江苏卫视"),
@@ -76,13 +69,13 @@ CHANNEL_RULES = [
     (["海南卫视"], "海南卫视"),
 ]
 
-# 2. 找出所有频道的 id 和 name 的对应关系
+# 找出所有频道的 id 和 name 的对应关系
 channel_pattern = re.compile(r'<channel id="(.*?)">(.*?)</channel>', re.DOTALL)
 channels = channel_pattern.findall(xml_raw)
 
 print(f"🔍 发现 {len(channels)} 个频道，正在智能修正 ID...")
 
-# 3. 遍历每个频道，根据规则匹配正确的 ID
+# 遍历每个频道，根据规则匹配正确的 ID
 for old_id, name in channels:
     name_clean = name.strip().upper()
     new_id = None
@@ -101,21 +94,17 @@ for old_id, name in channels:
         print(f"  🔄 修正: {name.strip()} (ID: {old_id} -> {new_id})")
         
         # 【核心修复】使用正则精准替换，只替换标签里的 id，绝不碰其他字符
-        # 替换 <channel id="旧ID"> 为 <channel id="新ID">
         xml_raw = re.sub(
             r'<channel id="' + re.escape(old_id) + r'">',
             f'<channel id="{new_id}">',
             xml_raw
         )
         
-        # 替换 <programme channel="旧ID"> 为 <programme channel="新ID">
         xml_raw = re.sub(
             r'channel="' + re.escape(old_id) + r'"',
             f'channel="{new_id}"',
             xml_raw
         )
-
-# --- 核心修正逻辑结束 ---
 
 # 只保存明文 xml，彻底避免杀软误报
 with open("e.xml", "w", encoding="utf-8") as fp:
