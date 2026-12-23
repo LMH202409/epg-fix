@@ -27,6 +27,6 @@ jobs:
         run: |
           git config --global user.name "epg-robot"
           git config --global user.email "epg@robot.local"
-          git add e.xml.gz
+          git add -f e.xml
           git commit -m "auto update epg $(date +%Y-%m-%d)" || echo "no change"
           git push origin HEAD:main
