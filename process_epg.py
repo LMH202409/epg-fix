@@ -18,7 +18,6 @@ except:
 # --- 核心修正逻辑开始 ---
 
 # 1. 定义所有央视和卫视的匹配规则（按优先级排序，越具体的放前面）
-# 格式: (匹配关键字列表, 目标标准ID)
 CHANNEL_RULES = [
     # 央视特殊频道
     (["CCTV5+", "CCTV-5+", "CCTV5plus"], "CCTV-5+"),
@@ -30,7 +29,7 @@ CHANNEL_RULES = [
     (["CCTV2", "CCTV-2", "央视2"], "CCTV-2"),
     (["CCTV3", "CCTV-3", "央视3"], "CCTV-3"),
     (["CCTV4", "CCTV-4", "央视4"], "CCTV-4"),
-    (["CCTV5", "CCTV-5", "央视5"], "CCTV-5"), # 注意：CCTV5+ 已在前面优先匹配
+    (["CCTV5", "CCTV-5", "央视5"], "CCTV-5"),
     (["CCTV6", "CCTV-6", "央视6"], "CCTV-6"),
     (["CCTV7", "CCTV-7", "央视7"], "CCTV-7"),
     (["CCTV8", "CCTV-8", "央视8"], "CCTV-8"),
@@ -85,7 +84,7 @@ print(f"🔍 发现 {len(channels)} 个频道，正在智能修正 ID...")
 
 # 3. 遍历每个频道，根据规则匹配正确的 ID
 for old_id, name in channels:
-    name_clean = name.strip().upper() # 转大写方便匹配
+    name_clean = name.strip().upper()
     new_id = None
     
     # 遍历规则字典
@@ -101,18 +100,25 @@ for old_id, name in channels:
     if new_id and old_id != new_id:
         print(f"  🔄 修正: {name.strip()} (ID: {old_id} -> {new_id})")
         
-        # 替换 <channel> 标签里的 id
-        xml_raw = xml_raw.replace(f'<channel id="{old_id}">', f'<channel id="{new_id}">')
-        # 替换 <programme> 标签里的 channel 引用
-        xml_raw = xml_raw.replace(f'channel="{old_id}"', f'channel="{new_id}"')
+        # 【核心修复】使用正则精准替换，只替换标签里的 id，绝不碰其他字符
+        # 替换 <channel id="旧ID"> 为 <channel id="新ID">
+        xml_raw = re.sub(
+            r'<channel id="' + re.escape(old_id) + r'">',
+            f'<channel id="{new_id}">',
+            xml_raw
+        )
+        
+        # 替换 <programme channel="旧ID"> 为 <programme channel="新ID">
+        xml_raw = re.sub(
+            r'channel="' + re.escape(old_id) + r'"',
+            f'channel="{new_id}"',
+            xml_raw
+        )
 
 # --- 核心修正逻辑结束 ---
 
-# 保存文件
-with gzip.open(OUT_FILE, "wb") as fp:
-    fp.write(xml_raw.encode("utf-8"))
-
-with open(OUT_PLAIN, "w", encoding="utf-8") as fp:
+# 只保存明文 xml，彻底避免杀软误报
+with open("e.xml", "w", encoding="utf-8") as fp:
     fp.write(xml_raw)
 
 print("✅ EPG 处理完成，已生成新文件")
