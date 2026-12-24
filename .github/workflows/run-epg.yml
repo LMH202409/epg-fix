@@ -2,7 +2,9 @@ name: Auto EPG Fix
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 22 * * *'
+    - cron: '17 6 * * *'
+      timezone: 'Asia/Shanghai'
+
 jobs:
   build:
     runs-on: ubuntu-latest
