@@ -35,5 +35,5 @@ jobs:
       - name: Sync to Gitee
         run: |
           git remote add gitee https://lovelmh:${{ secrets.GITEE_TOKEN }}@gitee.com/lovelmh/EPG-fix.git
-          git push gitee master --force
+          git push gitee HEAD:master --force
       
